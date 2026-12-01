@@ -153,6 +153,7 @@
     $('#herr').textContent = '';
     $('#vb').disabled = false;
     $('#scanb').disabled = false;
+    $('#upb').disabled = false;
     $('#vb').textContent = 'I-verify';
   }
 
@@ -218,6 +219,7 @@
     const b = $('#vb');
     b.disabled = true;
     $('#scanb').disabled = true;
+    $('#upb').disabled = true;
     b.textContent = 'Bine-verify…';
     $('#herr').textContent = '';
     try {
@@ -227,6 +229,7 @@
     } catch (e) {
       b.disabled = false;
       $('#scanb').disabled = false;
+      $('#upb').disabled = false;
       b.textContent = 'I-verify';
       verifyFailed(e || {});
     } finally {
@@ -246,6 +249,33 @@
         else f.dispatchEvent(new Event('submit', { cancelable: true, bubbles: true }));
       },
     });
+  });
+
+  /** "Mag-upload ng larawan ng QR": a screenshot or photo of the Registration QR already on the phone (gallery/files); read on the phone, nothing is uploaded. */
+  $('#upb').addEventListener('click', () => {
+    if (busy || !window.QrScan) return;
+    $('#herr').textContent = '';
+    $('#upf').click();
+  });
+
+  $('#upf').addEventListener('change', async ev => {
+    const f = ev.target.files && ev.target.files[0];
+    ev.target.value = '';
+    if (!f || busy || !window.QrScan) return;
+    const b = $('#upb');
+    const label = b.lastChild.textContent;
+    b.disabled = true;
+    b.lastChild.textContent = 'Binabasa ang larawan…';
+    let r;
+    try { r = await QrScan.readFile(f); } catch { r = { error: 'Hindi mabasa ang larawan. Subukan ulit.' }; }
+    b.lastChild.textContent = label;
+    b.disabled = false;
+    if (busy) return;
+    if (!r.code) { $('#herr').textContent = r.error; return; }
+    $('#code').value = r.code;
+    const form = $('#vf');
+    if (form.requestSubmit) form.requestSubmit();
+    else form.dispatchEvent(new Event('submit', { cancelable: true, bubbles: true }));
   });
 
   function verifyFailed(e) {
