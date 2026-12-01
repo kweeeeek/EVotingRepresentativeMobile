@@ -25,6 +25,8 @@
       <div class="err" id="herr" role="alert"></div>
       <button id="vb" type="submit">I-verify</button>
       <button class="alt" id="scanb" type="button"><svg class="qri" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 3h7v7H3zm2 2v3h3V5zM14 3h7v7h-7zm2 2v3h3V5zM3 14h7v7H3zm2 2v3h3v-3zM14 14h3v3h-3zm4 0h3v3h-3zm-4 4h3v3h-3zm4 3v-3h3v3z"/></svg>I-scan ang QR code</button>
+      <input type="file" id="upf" accept="image/*" hidden>
+      <button class="alt" id="upb" type="button"><svg class="qri" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M19 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2zm0 16H5V5h14zm-5.5-7.5-3 3.9-2-2.6L6 17h12z"/></svg>Mag-upload ng larawan ng QR</button>
     </form>
     <p class="help">Kailangan ng tulong? Lumapit sa staff ng kooperatiba.</p>
   </div>
@@ -86,6 +88,8 @@
   <div class="err" id="sce" role="alert"></div>
   <input type="file" id="scf" accept="image/*" capture="environment" hidden>
   <button class="alt" id="scp" type="button">Kunan ng litrato ang QR</button>
+  <input type="file" id="scuf" accept="image/*" hidden>
+  <button class="alt" id="scu" type="button">Mag-upload ng larawan ng QR</button>
   <button class="alt" id="scx" type="button">Kanselahin</button>
 </dialog>
 <div id="toast" role="status" hidden></div>

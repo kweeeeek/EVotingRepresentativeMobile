@@ -66,3 +66,10 @@ test('a scanned code and a typed code end up the same after the page cleans them
     assert.equal(w.RepLogic.cleanAccountCode(Q.accountCode(t)), w.RepLogic.cleanAccountCode(t), t);
   }
 });
+
+test('readFile is there for the home screen upload button, and refuses a missing file without a page', async () => {
+  assert.equal(typeof Q.readFile, 'function');
+  const r = await Q.readFile(null);
+  assert.equal(r.code, undefined);
+  assert.match(r.error, /larawan/);
+});

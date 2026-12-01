@@ -8,10 +8,13 @@
  * How it reads: the phone's camera (getUserMedia, back camera) -> the phone's own QR reader (BarcodeDetector, Chrome/Android) when it has one,
  * otherwise jsQR (jsqr.js, Apache-2.0, loaded only when needed). Nothing is uploaded: every picture stays on the phone and is dropped when the window closes.
  * If the camera cannot be used (not allowed, no camera, an in-app browser), "Kunan ng litrato ang QR" opens the phone's camera app and reads the picture instead.
+ * "Mag-upload ng larawan ng QR" picks a picture already on the phone (a screenshot, a photo sent by chat) and reads it the same way:
+ * from the home screen through QrScan.readFile(file) (no camera window at all), and inside the window through #scu (optional markup).
  *
  * The page provides this markup (ids are used below):
  *   <dialog id="scn"> <div id="scs"><video id="scv" playsinline muted></video></div> <p id="scm"></p> <div id="sce" role="alert"></div>
- *     <input type="file" id="scf" accept="image/*" capture="environment" hidden> <button id="scp"></button> <button id="scx"></button> </dialog>
+ *     <input type="file" id="scf" accept="image/*" capture="environment" hidden> <button id="scp"></button>
+ *     [optional: <input type="file" id="scuf" accept="image/*" hidden> <button id="scu"></button>] <button id="scx"></button> </dialog>
  * and calls  QrScan.open({ onCode(code) })  from a button.  onCode gets the cleaned Account Code, after the window has been closed.
  */
 (function (root) {
@@ -28,6 +31,8 @@
     notCode: 'Hindi ito QR code ng Account Code. Subukan ulit.',
     noQrInPhoto: 'Walang nabasang QR code sa litrato. Lapitan ang QR at kunan ulit.',
     badPhoto: 'Hindi mabuksan ang litrato. Subukan ulit.',
+    noQrInUpload: 'Walang nabasang QR code sa larawan. Pumili ng malinaw na larawan kung saan buo at kita ang QR code.',
+    badUpload: 'Hindi mabuksan ang larawan. Pumili ng ibang larawan (JPG o PNG).',
   };
 
   /* ---------------------------------------------------------------- the text of a QR code -> an Account Code (no camera needed; tested on its own) */
@@ -229,22 +234,45 @@
     }
   }
 
-  async function fromPhoto(file) {
-    if (!st || !file) return;
-    const mine = st;
-    say($('#sce'), '');
+  /** The texts of the QR codes in a picture file, or null when the file cannot be opened as a picture. */
+  async function fileTexts(file) {
     let bmp = null;
     try { bmp = await root.createImageBitmap(file, { imageOrientation: 'from-image' }); } catch {
       try { bmp = await root.createImageBitmap(file); } catch { bmp = null; }
     }
-    if (st !== mine) return;
-    if (!bmp) { say($('#sce'), MSG.badPhoto); return; }
+    if (!bmp) return null;
     let texts = [];
     try { texts = await readPicture(bmp, bmp.width, bmp.height, true); } catch { texts = []; }
     if (bmp.close) bmp.close();
+    return texts;
+  }
+
+  /** A photo taken or picked inside the window. */
+  async function fromPhoto(file, picked) {
+    if (!st || !file) return;
+    const mine = st;
+    say($('#sce'), '');
+    const texts = await fileTexts(file);
     if (st !== mine) return;
-    if (!texts.length) { say($('#sce'), MSG.noQrInPhoto); return; }
+    if (texts === null) { say($('#sce'), picked ? MSG.badUpload : MSG.badPhoto); return; }
+    if (!texts.length) { say($('#sce'), picked ? MSG.noQrInUpload : MSG.noQrInPhoto); return; }
     deliver(texts);
+  }
+
+  /**
+   * Reads the Account Code from a picture already on the phone, without the camera window (the home screen's upload button).
+   * Resolves { code } or { error } - error is the message to show the member.
+   */
+  async function readFile(file) {
+    if (!file) return { error: MSG.badUpload };
+    const texts = await fileTexts(file);
+    if (texts === null) return { error: MSG.badUpload };
+    if (!texts.length) return { error: MSG.noQrInUpload };
+    for (const raw of texts) {
+      const code = accountCode(raw);
+      if (code) return { code };
+    }
+    return { error: MSG.notCode };
   }
 
   /** Wires the window's buttons once the page has loaded. */
@@ -253,7 +281,11 @@
     if (!d) return;
     $('#scx').addEventListener('click', close);
     $('#scp').addEventListener('click', () => $('#scf').click());
-    $('#scf').addEventListener('change', ev => { const f = ev.target.files && ev.target.files[0]; ev.target.value = ''; fromPhoto(f); });
+    $('#scf').addEventListener('change', ev => { const f = ev.target.files && ev.target.files[0]; ev.target.value = ''; fromPhoto(f, false); });
+    if ($('#scu') && $('#scuf')) {                                            // optional: a page without the upload button still works
+      $('#scu').addEventListener('click', () => $('#scuf').click());
+      $('#scuf').addEventListener('change', ev => { const f = ev.target.files && ev.target.files[0]; ev.target.value = ''; fromPhoto(f, true); });
+    }
     d.addEventListener('close', () => { stopCamera(); st = null; });          // Esc, Back or a script closed it: the camera must go off
     d.addEventListener('cancel', () => { stopCamera(); });
     root.addEventListener('pagehide', close);
@@ -265,5 +297,5 @@
     else wire();
   }
 
-  root.QrScan = { accountCode, open, close, isOpen: () => !!st };
+  root.QrScan = { accountCode, open, close, readFile, isOpen: () => !!st };
 })(typeof window !== 'undefined' ? window : globalThis);

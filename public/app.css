@@ -141,6 +141,6 @@ dialog::backdrop{background:rgba(10,40,20,.55);backdrop-filter:blur(2px)}dialog 
 #scm{margin:10px 0 0;font-size:13px;color:var(--mute)}
 #scn .err:not(:empty){margin-top:10px;margin-bottom:0}
 #scp{margin-top:12px}
-#scx{margin-top:8px}
+#scu,#scx{margin-top:8px}
 
 @media(max-width:300px){.head{flex-wrap:wrap}.srch{flex-basis:100%}#vpick{flex:1}.row{grid-template-columns:1fr}dialog{padding:16px}}
