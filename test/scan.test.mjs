@@ -73,3 +73,12 @@ test('readFile is there for the home screen upload button, and refuses a missing
   assert.equal(r.code, undefined);
   assert.match(r.error, /larawan/);
 });
+
+test('one picture with two different Account Codes is refused; the same code twice counts once', () => {
+  assert.deepEqual(Q.pickCode(['00900000000001']), { code: '00900000000001' });
+  assert.deepEqual(Q.pickCode(['00900000000001', '00900000000001']), { code: '00900000000001' });
+  assert.deepEqual(Q.pickCode(['00900000000001', '00900000000002']), { many: true });
+  assert.deepEqual(Q.pickCode(['https://example.com', '00900000000001']), { code: '00900000000001' });
+  assert.deepEqual(Q.pickCode(['https://example.com']), { none: true });
+  assert.deepEqual(Q.pickCode([]), { none: true });
+});
